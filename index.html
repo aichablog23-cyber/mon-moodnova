@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoodNova - MoodBook</title>
+    <style>
+        body { margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #fef9e7 0%, #e8f4f8 100%); height: 100vh; display: flex; justify-content: center; align-items: center; color: #333; overflow: hidden; }
+        #welcome-screen { text-align: center; padding: 20px; max-width: 400px; width: 90%; }
+        .app-logo { font-size: 5.5rem; margin-bottom: 10px; animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-8px); } 100% { transform: translateY(0px); } }
+        h1 { font-size: 3rem; color: #4A90E2; margin: 0 0 5px 0; font-weight: bold; }
+        #start-btn { background: #ffffff; color: #4A90E2; border: 2px solid #4A90E2; padding: 12px 40px; font-size: 1.2rem; font-weight: bold; border-radius: 30px; cursor: pointer; transition: all 0.2s; }
+        #start-btn:hover { background: #4A90E2; color: white; }
+        .modal { display: none; position: fixed; z-index: 10; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.3); backdrop-filter: blur(5px); align-items: center; justify-content: center; }
+        .modal-content { background: white; padding: 30px; border-radius: 24px; width: 85%; max-width: 380px; box-shadow: 0 15px 30px rgba(0,0,0,0.1); text-align: center; }
+        #app-space { display: none; text-align: center; width: 92%; max-width: 480px; background: rgba(255, 255, 255, 0.9); padding: 25px; border-radius: 24px; backdrop-filter: blur(10px); max-height: 90vh; overflow-y: auto; position: relative; border-top: 10px solid #ddd; }
+        .nav-btn { position: absolute; top: 20px; left: 20px; cursor: pointer; border: none; background: none; font-size: 1.2rem; }
+        .history-toggle-btn { position: absolute; top: 20px; right: 20px; background: white; border: 1px solid #4A90E2; color: #4A90E2; border-radius: 12px; padding: 6px 10px; font-size: 0.85rem; font-weight: bold; cursor: pointer; }
+        .mood-grid { display: flex; justify-content: space-between; margin-bottom: 15px; padding: 0 10px; }
+        .mood-btn { background: white; border: 2px solid transparent; font-size: 1.5rem; padding: 8px; border-radius: 16px; cursor: pointer; width: 50px; height: 50px; }
+        .mood-btn.selected { border-color: #4A90E2; background-color: #e8f4f8; }
+        .diary-textarea { width: 100%; height: 100px; border-radius: 16px; padding: 15px; border: 1px solid #e0e0e0; margin-bottom: 20px; box-sizing: border-box; }
+        .submit-diary-btn { background-color: #4A90E2; color: white; border: none; padding: 12px 30px; border-radius: 25px; font-weight: bold; cursor: pointer; }
+        #ai-response-box { display: none; margin-top: 20px; padding: 15px; background: #ffffff; border-radius: 16px; border-left: 5px solid #4A90E2; text-align: left; }
+        .history-item { background: white; padding: 12px; border-radius: 12px; margin-bottom: 10px; border-left: 5px solid #4A90E2; text-align: left; position: relative; }
+    </style>
+</head>
+<body>
+
+<div id="welcome-screen">
+    <div class="app-logo">⛅</div>
+    <h1>MoodNova</h1>
+    <p>Ton MoodBook secret et bienveillant.</p>
+    <button id="start-btn" onclick="document.getElementById('login-modal').style.display='flex'">Start</button>
+</div>
+
+<div id="login-modal" class="modal">
+    <div class="modal-content">
+        <h3>MoodBook Sécurisé 🔒</h3>
+        <input type="text" id="username" placeholder="Ton prénom..." style="width:100%; padding:10px; margin-bottom:10px; border-radius:10px; border:1px solid #ddd;">
+        <input type="password" id="pin" maxlength="4" placeholder="Code PIN (4 chiffres)" style="width:100%; padding:10px; margin-bottom:10px; border-radius:10px; border:1px solid #ddd;">
+        <button onclick="saveUser()" class="submit-diary-btn" style="width:100%">Entrer</button>
+    </div>
+</div>
+
+<div id="app-space">
+    <button class="nav-btn" onclick="logout()">⬅️</button>
+    <button class="history-toggle-btn" onclick="toggleHistory()">📖 MoodBook</button>
+    <h2 id="user-greeting" style="margin-top:40px;">Ravi de te revoir !</h2>
+
+    <div id="trends-bar" style="font-size: 1.2rem; margin-bottom: 15px;"></div>
+
+    <select id="mode-select" style="margin-bottom:15px; padding:8px; border-radius:10px; border: 1px solid #4A90E2;">
+        <option value="defouloir">Besoin d'être écoutée (Écoute Active)</option>
+        <option value="reflexion">Besoin de recul (Mode Coach)</option>
+    </select>
+
+    <div class="mood-grid">
+        <button class="mood-btn" onclick="selectMood(this, 'Très triste 😢')">😢</button>
+        <button class="mood-btn" onclick="selectMood(this, 'En colère 😡')">😡</button>
+        <button class="mood-btn" onclick="selectMood(this, 'Pensif 😐')">😐</button>
+        <button class="mood-btn" onclick="selectMood(this, 'Content 🙂')">🙂</button>
+        <button class="mood-btn" onclick="selectMood(this, 'Rayonnant 🤩')">🤩</button>
+    </div>
+
+    <textarea class="diary-textarea" id="diary-text" placeholder="Comment se passe ta journée ?"></textarea>
+    <button class="submit-diary-btn" onclick="sendToAI()">Confier mon histoire</button>
+
+    <div id="ai-response-box">
+        <div id="compass-arrow" style="font-size: 2rem;"></div>
+        <p id="ai-text"></p>
+    </div>
+
+    <div id="history-box" style="display:none; margin-top:20px;">
+        <h4>Mon MoodBook 📖</h4>
+        <div id="history-list-container"></div>
+    </div>
+</div>
+
+<script>
+    let selectedMood = "";
+    const moodColors = { "Très triste 😢": "#2f3542", "En colère 😡": "#ff4757", "Pensif 😐": "#a4b0be", "Content 🙂": "#ffa502", "Rayonnant 🤩": "#f1c40f" };
+
+    // Base de connaissance riche et émotionnelle
+    const aiLogic = {
+        defouloir: {
+            triste: ["Je sens ta peine. C'est un moment difficile, mais je suis là pour t'écouter.", "La tristesse est lourde à porter seule. Dépose tout ici, je t'écoute avec bienveillance.", "C'est normal de se sentir ainsi. Prends tout le temps nécessaire, je ne bouge pas."],
+            colere: ["Je perçois ta colère. C'est un sentiment intense, tu as le droit de l'exprimer ici.", "La colère est souvent un signal. Je suis là pour t'écouter, n'hésite pas à laisser sortir ce qui bouillonne.", "Je t'entends. Ne garde rien pour toi, cet espace est fait pour évacuer en sécurité."],
+            autre: ["Je suis là à tes côtés. Merci de partager ce que tu ressens.", "Parfois, il suffit de mettre des mots sur ses pensées pour s'alléger. Je t'écoute.", "C'est entendu. Je reste présent pour toi, continue si tu as besoin."]
+        },
+        reflexion: {
+            triste: ["Je comprends ton état. Pour t'aider, quelle est la chose la plus douce que tu pourrais faire pour toi aujourd'hui ?", "C'est courageux de partager cela. Ensemble, cherchons un tout petit geste pour apaiser ton cœur.", "Je suis là. Vois-tu une toute petite lueur qui pourrait t'apporter un peu de réconfort ?"],
+            colere: ["Cette énergie peut être transformée. Que pourrais-tu faire pour apaiser cette tension ?", "Je comprends ce qui t'anime. Comment pourrions-nous transformer cette frustration en un petit geste pour toi ?", "Je t'écoute. Quel petit pas pourrais-tu faire là, maintenant, pour reprendre un peu de contrôle ?"],
+            autre: ["Quelle réflexion intéressante. Si tu devais choisir une priorité pour te sentir mieux, laquelle serait-ce ?", "C'est un bon début. Comment vois-tu la suite de ta journée, avec bienveillance ?", "Merci pour ta confiance. Quelle petite action, aussi simple soit-elle, pourrait t'aider à avancer ?"]
+        }
+    };
+
+    function saveUser() {
+        const name = document.getElementById('username').value;
+        const pin = document.getElementById('pin').value;
+        if(!name || !pin) return alert("Prénom et PIN requis !");
+        localStorage.setItem('moodnova_user', name);
+        document.getElementById('login-modal').style.display = 'none';
+        document.getElementById('welcome-screen').style.display = 'none';
+        document.getElementById('user-greeting').innerText = `Ravi de te revoir, ${name} ✨`;
+        document.getElementById('app-space').style.display = 'block';
+        updateTrends();
+    }
+
+    function logout() {
+        document.getElementById('app-space').style.display = 'none';
+        document.getElementById('welcome-screen').style.display = 'block';
+    }
+
+    function selectMood(btn, mood) {
+        document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedMood = mood;
+        document.getElementById('app-space').style.borderColor = moodColors[mood];
+    }
+
+    function getArrow() {
+        const history = JSON.parse(localStorage.getItem('moodnova_history')) || [];
+        const today = new Date().toLocaleDateString();
+        const todayHistory = history.filter(item => item.date === today);
+        if (todayHistory.length === 0) return "⚪";
+        let score = 0;
+        todayHistory.forEach(i => {
+            if(i.mood.includes("triste")||i.mood.includes("colère")) score--;
+            else if(i.mood.includes("Rayonnant")||i.mood.includes("Content")) score++;
+        });
+        return score < 0 ? "⬇️" : score > 0 ? "⬆️" : "↔️";
+    }
+
+    function updateTrends() {
+        document.getElementById('trends-bar').innerHTML = `Boussole du jour : ${getArrow()}`;
+    }
+
+    function toggleHistory() {
+        const box = document.getElementById('history-box');
+        box.style.display = (box.style.display === 'block') ? 'none' : 'block';
+        const history = JSON.parse(localStorage.getItem('moodnova_history')) || [];
+        document.getElementById('history-list-container').innerHTML = history.slice().reverse().map((item, index) => {
+            const realIndex = history.length - 1 - index;
+            return `
+                <div class="history-item">
+                    <button onclick="deleteEntry(${realIndex})" style="position:absolute; right:10px; top:10px; border:none; background:none; cursor:pointer;">❌</button>
+                    <div style="font-size:0.7rem; color:#888;">${item.date}</div>
+                    <div style="font-weight:bold;">${item.mood}</div>
+                    <div style="font-style:italic; margin-top:5px;">" ${item.userText} "</div>
+                    <div style="font-size:0.85rem; color:#4A90E2; margin-top:5px; padding-top:5px; border-top:1px solid #eee;">
+                        <strong>IA :</strong> ${item.aiText}
+                    </div>
+                </div>`;
+        }).join('');
+    }
+
+    function deleteEntry(index) {
+        if (confirm("Supprimer cet échange ?")) {
+            const history = JSON.parse(localStorage.getItem('moodnova_history')) || [];
+            history.splice(index, 1);
+            localStorage.setItem('moodnova_history', JSON.stringify(history));
+            toggleHistory();
+            updateTrends();
+        }
+    }
+
+    function sendToAI() {
+        const text = document.getElementById('diary-text').value;
+        const mode = document.getElementById('mode-select').value;
+        if (!text) return alert("Écris quelque chose !");
+        if (!selectedMood) return alert("Choisis une humeur !");
+
+        // Identification de l'émotion pour une réponse sur-mesure
+        let emotionCat = "autre";
+        if (selectedMood.includes("triste")) emotionCat = "triste";
+        else if (selectedMood.includes("colère")) emotionCat = "colere";
+
+        const pool = aiLogic[mode][emotionCat];
+        const aiResponse = pool[Math.floor(Math.random() * pool.length)];
+
+        const history = JSON.parse(localStorage.getItem('moodnova_history')) || [];
+        history.push({
+            date: new Date().toLocaleDateString(),
+            mood: selectedMood,
+            userText: text,
+            aiText: aiResponse
+        });
+        localStorage.setItem('moodnova_history', JSON.stringify(history));
+
+        document.getElementById('ai-response-box').style.display = 'block';
+        document.getElementById('ai-text').innerText = aiResponse;
+        document.getElementById('diary-text').value = "";
+        updateTrends();
+    }
+</script>
+</body>
+</html>
